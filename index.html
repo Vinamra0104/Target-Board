@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TargetBoard — Daily Task Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="mainNav" style="display:none">
+    <div class="nav-logo">🎯 TargetBoard</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-page="tracker">Tracker</button>
+      <button class="nav-tab" data-page="analytics">Analytics</button>
+      <button class="nav-tab" data-page="log">Daily Log</button>
+    </div>
+    <button class="nav-action" id="addTaskBtn">+ Add Task</button>
+  </nav>
+
+  <!-- SETUP SCREEN -->
+  <div id="setupScreen" class="setup-screen">
+    <div class="setup-inner">
+      <div class="setup-logo">🎯</div>
+      <h1 class="setup-title">TargetBoard</h1>
+      <p class="setup-sub">Target-bound. Not time-bound.</p>
+      <div class="setup-week-label" id="setupWeekLabel"></div>
+      <button class="btn-primary" id="startSetupBtn">Set Up Today's Tasks →</button>
+      <button class="btn-ghost" id="continueBtn" style="display:none">Continue This Week</button>
+    </div>
+  </div>
+
+  <!-- TASK SETUP WIZARD -->
+  <div id="wizardScreen" class="wizard-screen" style="display:none">
+    <div class="wizard-inner">
+      <div class="wizard-header">
+        <button class="btn-back" id="wizardBackBtn">← Back</button>
+        <div class="wizard-step-label" id="wizardStepLabel">Add Tasks</div>
+      </div>
+
+      <!-- Step 1: Task list builder -->
+      <div id="wizardStep1">
+        <h2 class="wizard-title">What are you tackling <span class="accent" id="wizardDayName">today</span>?</h2>
+        <p class="wizard-desc">Add each task and pick its type. You can always add more later.</p>
+
+        <div id="taskBuilderList" class="task-builder-list"></div>
+
+        <div class="add-task-form" id="addTaskForm">
+          <input type="text" class="task-input" id="newTaskName" placeholder="Task name (e.g. LeetCode, Job Applications...)" />
+          <div class="task-type-row">
+            <button class="type-btn active" data-type="hour">⏱ Hour-based</button>
+            <button class="type-btn" data-type="count">🔢 Count-based</button>
+            <button class="type-btn" data-type="cat">📚 CAT / Study</button>
+            <button class="type-btn" data-type="check">✅ Simple Check</button>
+          </div>
+          <div class="task-target-row" id="taskTargetRow">
+            <input type="number" class="task-num-input" id="newTaskTarget" placeholder="Target hours" min="0.5" step="0.5" />
+            <span class="task-target-unit" id="taskTargetUnit">hrs</span>
+          </div>
+          <button class="btn-primary" id="addTaskToListBtn">Add Task</button>
+        </div>
+
+        <button class="btn-primary btn-wide" id="finishSetupBtn" style="display:none">Start Tracking →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen" style="display:none">
+
+    <!-- TRACKER PAGE -->
+    <div class="page active" id="page-tracker">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title" id="trackerTitle">Today</h2>
+          <p class="page-sub" id="trackerSub"></p>
+        </div>
+        <div class="header-stats">
+          <div class="hs-item">
+            <span class="hs-val" id="hsDone">0</span>
+            <span class="hs-lbl">Done</span>
+          </div>
+          <div class="hs-divider"></div>
+          <div class="hs-item">
+            <span class="hs-val" id="hsTotal">0</span>
+            <span class="hs-lbl">Total</span>
+          </div>
+          <div class="hs-divider"></div>
+          <div class="hs-item">
+            <span class="hs-val accent" id="hsPct">0%</span>
+            <span class="hs-lbl">Complete</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="global-bar-wrap">
+        <div class="global-bar-track"><div class="global-bar-fill" id="globalFill"></div></div>
+      </div>
+
+      <div class="week-strip" id="weekStrip"></div>
+
+      <div class="tasks-container" id="tasksContainer"></div>
+
+      <div class="eod-section" id="eodSection" style="display:none">
+        <div class="eod-card">
+          <div class="eod-title">📋 End of Day Check-in</div>
+          <p class="eod-desc">Log how much you actually completed for each task. This helps carry over accurately.</p>
+          <div id="eodFields"></div>
+          <div class="eod-note-wrap">
+            <label class="eod-note-label">Daily Notes / Reflections</label>
+            <textarea class="eod-textarea" id="eodNote" placeholder="What went well? What blocked you? Any wins?"></textarea>
+          </div>
+          <button class="btn-primary btn-wide" id="submitEodBtn">Save & Close Day ✓</button>
+        </div>
+      </div>
+
+      <div class="tracker-actions">
+        <button class="btn-ghost" id="openEodBtn">📋 End of Day Check-in</button>
+        <button class="btn-danger" id="resetDayBtn">↺ Reset Day</button>
+      </div>
+    </div>
+
+    <!-- ANALYTICS PAGE -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Analytics</h2>
+          <p class="page-sub">Your week, visualised</p>
+        </div>
+      </div>
+      <div class="analytics-grid" id="analyticsGrid"></div>
+    </div>
+
+    <!-- LOG PAGE -->
+    <div class="page" id="page-log">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Daily Log</h2>
+          <p class="page-sub">Everything you've tracked this week</p>
+        </div>
+      </div>
+      <div id="logContent"></div>
+    </div>
+
+  </div>
+
+  <!-- ADD TASK MODAL -->
+  <div class="modal-overlay" id="addTaskModal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Add Task</div>
+        <button class="modal-close" id="closeModalBtn">✕</button>
+      </div>
+      <input type="text" class="task-input" id="modalTaskName" placeholder="Task name..." />
+      <div class="task-type-row">
+        <button class="type-btn active" data-type="hour">⏱ Hour-based</button>
+        <button class="type-btn" data-type="count">🔢 Count-based</button>
+        <button class="type-btn" data-type="cat">📚 CAT / Study</button>
+        <button class="type-btn" data-type="check">✅ Simple Check</button>
+      </div>
+      <div class="task-target-row" id="modalTargetRow">
+        <input type="number" class="task-num-input" id="modalTaskTarget" placeholder="Target" min="0.5" step="0.5" />
+        <span class="task-target-unit" id="modalTargetUnit">hrs</span>
+      </div>
+      <button class="btn-primary btn-wide" id="modalAddBtn">Add to Today</button>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/tracker.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
